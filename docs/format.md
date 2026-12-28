@@ -4,7 +4,9 @@ Point Me at one trusted local directory. It reads UTF-8 Markdown files recursive
 
 ## Checklists
 
-Use one line per task. Indentation is optional. Start with a dash, asterisk or plus, whitespace and a checkbox. A space inside the box means open. A lowercase or uppercase x means closed. Completed items are ignored, including their old metadata.
+Use one line per task. LF, CRLF and CR start new lines. Unicode line and paragraph separators within a task act as spaces. Pasted control characters such as vertical tabs in open tasks produce a diagnostic on the original line.
+
+Indentation is optional. Start with a dash, asterisk or plus, whitespace and a checkbox. A space inside the box means open. A lowercase or uppercase x means closed. Completed items are ignored, including their old metadata.
 
 ```markdown
 - [ ] Drop off the library books @due(2030-07-16)
