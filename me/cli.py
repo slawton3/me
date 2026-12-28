@@ -9,9 +9,9 @@ from .html import render_html
 from .markdown import calendar_date
 from .model import make_review
 from .notebook import initialize, load
-from .render import render_json, render_text
+from .render import render_json, render_summary, render_text
 
-_RENDER = {"text": render_text, "json": render_json, "html": render_html}
+_RENDER = {"text": render_text, "json": render_json, "html": render_html, "summary": render_summary}
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -27,7 +27,12 @@ def _parser() -> argparse.ArgumentParser:
     review.add_argument(
         "--days", type=int, default=7, help="window including first day (default: 7)"
     )
-    review.add_argument("--format", choices=tuple(_RENDER), default="text")
+    review.add_argument(
+        "--format",
+        choices=tuple(_RENDER),
+        default="text",
+        help="summary shows counts and the next date beyond the window",
+    )
     return parser
 
 

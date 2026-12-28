@@ -41,6 +41,7 @@ class CliTests(unittest.TestCase):
         path = sub / "beds.MD"
         data = b"\xef\xbb\xbf- [ ] Plant peas @due(2030-03-20)\r\n"
         path.write_bytes(data)
+        self.tasks.write_text("- [ ] Outside window @due(2030-03-27)", encoding="utf8")
         status, out, err = self.run_cli("review", "--as-of", "2030-03-20", "--format", "json")
         self.assertEqual((status, err), (0, ""))
         self.assertEqual(
@@ -107,3 +108,44 @@ class CliTests(unittest.TestCase):
         self.tasks.touch()
         for flag, value in [("--as-of", "2030-02-30"), ("--days", "0")]:
             self.assertEqual(self.run_cli("review", flag, value)[0], 2)
+
+    def test_summary_shows_counts_and_next_date_without_titles_or_paths(self) -> None:
+        path = self.root / "private-project.md"
+        path.write_text(
+            "- [ ] First @due(2028-02-27)\n"
+            "- [ ] Second @due(2028-02-28) @waiting\n"
+            "- [ ] Third @waiting\n"
+            "- [ ] Fourth\n"
+            "- [ ] Fifth @due(2028-02-29)\n"
+            "- [x] Done @due(2028-03-01)\n",
+            encoding="utf8",
+        )
+        status, out, err = self.run_cli(
+            "review", "--days", "1", "--as-of", "2028-02-28", "--format", "summary"
+        )
+        self.assertEqual((status, err), (0, ""))
+        self.assertEqual(
+            out,
+            "Review · 2028-02-28 through 2028-02-28\n"
+            "Overdue: 1\nDue in window: 1\nWaiting: 1\nUndated: 1\n"
+            "After window: 1 (next due 2028-02-29)\n",
+        )
+
+    def test_summary_distinguishes_no_tasks_from_only_later_tasks(self) -> None:
+        self.tasks.touch()
+        for count, line in [(0, ""), (1, "- [ ] Later @due(2030-04-22)")]:
+            with self.subTest(count=count):
+                self.tasks.write_text(line, encoding="utf8")
+                status, out, err = self.run_cli(
+                    "review", "--as-of", "2030-04-15", "--format", "summary"
+                )
+                self.assertEqual((status, err), (0, ""))
+                self.assertIn(f"After window: {count}", out)
+                self.assertEqual("next due 2030-04-22" in out, bool(count))
+                self.assertEqual("next due" in out, bool(count))
+
+    def test_summary_does_not_report_partial_counts_on_validation_failure(self) -> None:
+        self.tasks.write_text("- [ ] Good\n- [ ] Incorrect @due(2030-04-31)", encoding="utf8")
+        status, out, err = self.run_cli("review", "--format", "summary")
+        self.assertEqual((status, out), (1, ""))
+        self.assertIn("tasks.md:2", err)

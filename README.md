@@ -59,6 +59,8 @@ For a printable dashboard, write the output inside the private notebook and open
 python3 -m me review "$HOME/my-notes" --format html > "$HOME/my-notes/week.html"
 ```
 
+To see how many tasks fall beyond this week and when the next one is due, add [`--format summary`](docs/format.md#summary).
+
 For scripts, use `--format json`. To install a standalone `me` command, run `python3 -m pip install .` in an activated virtual environment. Installation may download build tools.
 
 ## How it works
