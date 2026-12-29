@@ -1,6 +1,8 @@
 import io
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -34,6 +36,21 @@ class CliTests(unittest.TestCase):
             self.assertIn("tasks.md:2:", err)
             self.assertIn("tasks.md:3:", err)
             self.assertNotIn("private", err)
+
+    def test_redirected_html_matches_declared_utf8_on_legacy_stdout(self) -> None:
+        folder = self.root / "Café notes"
+        folder.mkdir()
+        (folder / "茶.md").write_text("- [ ] Buy tea for Café Day", encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, "-m", "me", "review", str(folder), "--format", "html"],
+            env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+            capture_output=True,
+            check=True,
+        )
+        html = result.stdout.decode("utf-8")
+        self.assertIn('<meta charset="utf-8">', html)
+        self.assertIn("Buy tea for Café Day", html)
+        self.assertIn("茶.md", html)
 
     def test_json_contract_and_no_changes_to_sources(self) -> None:
         sub = self.root / "garden"

@@ -49,7 +49,13 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         anchor = calendar_date(args.as_of) if args.as_of is not None else date.today()
         review = make_review(notebook.items, anchor, args.days)
-        print(_RENDER[args.format](review))
+        report = _RENDER[args.format](review)
+        # Redirected HTML must match its UTF-8 declaration even on legacy code pages.
+        buffer = getattr(sys.stdout, "buffer", None)
+        if args.format == "html" and buffer is not None and not sys.stdout.isatty():
+            buffer.write((report + "\n").encode("utf-8"))
+        else:
+            print(report)
         return 0
     except (OSError, ValueError) as exc:
         print(f"me: {exc}", file=sys.stderr)
