@@ -1,5 +1,5 @@
 import unittest
-from datetime import date
+from datetime import date, timedelta
 
 from me.model import Item, make_review
 
@@ -11,6 +11,30 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(review.through, date(2028, 2, 28))
         self.assertEqual(review.overdue, (tasks[0],))
         self.assertEqual(review.upcoming, tuple(tasks[1:8]))
+
+    def test_each_visible_task_appears_once_across_calendar_boundaries(self) -> None:
+        windows = (
+            (date(2029, 12, 31), 2, date(2030, 1, 1)),
+            (date(2028, 2, 28), 3, date(2028, 3, 1)),
+            (date(2028, 2, 29), 1, date(2028, 2, 29)),
+        )
+        day = timedelta(days=1)
+        for start, days, end in windows:
+            with self.subTest(start=start, days=days):
+                late = Item("Return key", "tasks.md", 1, start - day, waiting=True)
+                first = Item("Call", "tasks.md", 2, start)
+                last = Item("Call", "tasks.md", 3, end, waiting=True)
+                later = Item("Get quote", "tasks.md", 4, end + day, waiting=True)
+                blocked = Item("Await reply", "tasks.md", 5, waiting=True)
+                undated = Item("Sort tools", "tasks.md", 6)
+
+                review = make_review([later, blocked, last, first, undated, late], start, days)
+
+                self.assertEqual(review.through, end)
+                self.assertEqual(review.overdue, (late,))
+                self.assertEqual(review.upcoming, (first, last))
+                self.assertEqual(review.waiting, (blocked,))
+                self.assertEqual(review.undated, (undated,))
 
     def test_waiting_never_hides_a_follow_up(self) -> None:
         today = date(2028, 3, 1)
