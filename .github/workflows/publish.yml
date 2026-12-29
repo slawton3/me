@@ -1,0 +1,30 @@
+name: Publish reviewed branch
+
+on: create
+
+permissions: {}
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'slawton3/me' &&
+      github.repository_id == '1513234563' &&
+      github.actor == 'slawton3' &&
+      github.actor_id == '23325888' &&
+      github.triggering_actor == 'slawton3' &&
+      github.event.ref_type == 'branch' &&
+      startsWith(github.event.ref, 'propose/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Load the publisher from protected main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Validate the proposed tree and advance only the request branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/publisher.py
