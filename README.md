@@ -61,6 +61,12 @@ python3 -m me review "$HOME/my-notes" --format html > "$HOME/my-notes/week.html"
 
 For scripts, use `--format json`. To install a standalone `me` command, run `python3 -m pip install .` in an activated virtual environment. Installation may download build tools.
 
+Redirected HTML uses UTF-8 even when the terminal uses a different encoding. On Windows, use PowerShell 7.4 or later for byte-preserving redirection. Older PowerShell versions can re-encode the page.
+
+```powershell
+py -3 -m me review "$HOME\my-notes" --format html > "$HOME\my-notes\week.html"
+```
+
 ## How it works
 
 - **Read-only review.** The CLI walks the directory you specify. It skips hidden entries and symbolic links. Only `init` creates a notebook.
