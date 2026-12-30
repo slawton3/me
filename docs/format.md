@@ -31,6 +31,27 @@ The default window runs from the local date through six days later. Pass `--as-o
 
 A dated task keeps its waiting flag and appears only in its calendar group. Within a group, order is by date, relative path and then line. Identical titles remain distinct. The `check` count includes future tasks outside the window.
 
+## Summary
+
+If `check` finds eight open tasks and the weekly review shows only seven, run the same review with `--format summary`.
+
+```sh
+python3 -m me review examples/household --as-of 2030-04-15 --format summary
+```
+
+```text
+Review · 2030-04-15 through 2030-04-21
+Overdue: 1
+Due in window: 4
+Waiting: 1
+Undated: 1
+After window: 1 (next due 2030-04-22)
+```
+
+The five counts add up to the open tasks in the notebook. The last row counts every task due after the final day, including dated follow-ups. With no later tasks it reads `After window: 0`.
+
+Successful summary output omits titles and paths. It still reveals counts and dates. If validation fails, stdout is empty and stderr can include local paths.
+
 ## JSON v1
 
 ```sh

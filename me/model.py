@@ -22,6 +22,8 @@ class Review:
     upcoming: tuple[Item, ...]
     waiting: tuple[Item, ...]
     undated: tuple[Item, ...]
+    later_count: int = 0
+    next_due_after_window: date | None = None
 
 
 def make_review(items: Iterable[Item], as_of: date, days: int) -> Review:
@@ -37,6 +39,8 @@ def make_review(items: Iterable[Item], as_of: date, days: int) -> Review:
     upcoming: list[Item] = []
     waiting: list[Item] = []
     undated: list[Item] = []
+    later_count = 0
+    next_due_after_window: date | None = None
     for item in sorted(items, key=lambda i: (i.due or date.max, i.source, i.line)):
         if item.due is None:
             (waiting if item.waiting else undated).append(item)
@@ -44,5 +48,19 @@ def make_review(items: Iterable[Item], as_of: date, days: int) -> Review:
             overdue.append(item)
         elif item.due <= through:
             upcoming.append(item)
+        else:
+            later_count += 1
+            # Items are ordered by due date. Keep only the first date beyond the window.
+            if next_due_after_window is None:
+                next_due_after_window = item.due
 
-    return Review(as_of, through, tuple(overdue), tuple(upcoming), tuple(waiting), tuple(undated))
+    return Review(
+        as_of,
+        through,
+        tuple(overdue),
+        tuple(upcoming),
+        tuple(waiting),
+        tuple(undated),
+        later_count=later_count,
+        next_due_after_window=next_due_after_window,
+    )

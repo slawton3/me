@@ -32,3 +32,18 @@ class ReviewTests(unittest.TestCase):
         for length in (-1, 0, 2, 10**15):
             with self.subTest(length=length), self.assertRaises(ValueError):
                 make_review([], date.max, length)
+
+    def test_count_future_dates_once_and_exclude_the_last_day_of_the_window(self) -> None:
+        tasks = (
+            Item("Later", "a.md", 1, date(2031, 2, 5)),
+            Item("In window", "a.md", 2, date(2030, 12, 31)),
+            Item("Follow up", "a.md", 3, date(2031, 1, 1), waiting=True),
+            Item("Same date", "a.md", 4, date(2031, 1, 1)),
+            Item("No date", "a.md", 5),
+        )
+        review = make_review(iter(tasks), date(2030, 12, 31), 1)
+        self.assertEqual(review.upcoming, (tasks[1],))
+        self.assertEqual(review.later_count, 3)
+        self.assertEqual(review.next_due_after_window, date(2031, 1, 1))
+        self.assertEqual(review.waiting, ())
+        self.assertEqual(review.undated, (tasks[4],))
