@@ -40,7 +40,7 @@ def _raise(error: OSError) -> None:
     raise error
 
 
-def load(root: Path) -> Notebook:
+def load(root: Path, *, strict: bool = False) -> Notebook:
     if root.is_symlink() or not root.is_dir():
         raise ValueError("expected a notebook directory, not a file or symbolic link")
     items: list[Item] = []
@@ -64,7 +64,7 @@ def load(root: Path) -> Notebook:
             except UnicodeDecodeError:
                 problems.append(Problem(source, 0, "expected UTF-8 Markdown"))
                 continue
-            found, errors = parse(content, source)
+            found, errors = parse(content, source, strict=strict)
             items.extend(found)
             problems.extend(errors)
     if not files:

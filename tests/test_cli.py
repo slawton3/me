@@ -107,3 +107,43 @@ class CliTests(unittest.TestCase):
         self.tasks.touch()
         for flag, value in [("--as-of", "2030-02-30"), ("--days", "0")]:
             self.assertEqual(self.run_cli("review", flag, value)[0], 2)
+
+    def test_strict_check_locates_missed_tasks_without_echoing_content(self) -> None:
+        data = b"# Plan\n  * [ ]Call\n+ [ ] Confirm @du(2030-05-03)\n"
+        self.tasks.write_bytes(data)
+
+        self.assertEqual(self.run_cli("check")[0], 0)
+        status, out, err = self.run_cli("review", "--as-of", "2030-05-03")
+        self.assertEqual((status, err), (0, ""))
+        self.assertNotIn("Call", out)
+        self.assertIn("Undated (1)", out)
+        self.assertIn("Confirm @du(2030-05-03)", out)
+
+        status, out, err = self.run_cli("check", "--strict")
+        self.assertEqual((status, out), (1, ""))
+        self.assertEqual(
+            err.splitlines(),
+            [
+                "tasks.md:2: add a space after [ ]",
+                "tasks.md:3: use @due(YYYY-MM-DD) instead of @du(...)",
+            ],
+        )
+        self.assertEqual(self.tasks.read_bytes(), data)
+
+    def test_strict_check_ignores_prose_examples_and_closed_tasks(self) -> None:
+        self.tasks.write_text(
+            """Example: - [ ]Call @du(2030-05-03)
+~~~
+- [ ]Call
+- [ ] Confirm @du(2030-05-03)
+~~~
+- [x] Old @du(2030-05-03)
+- [X]Done
+- [ ] Email team@du.example @due(2030-05-03)
+- [ ] Read about @du and @dust
+""",
+            encoding="utf8",
+        )
+        status, out, err = self.run_cli("check", "--strict")
+        self.assertEqual((status, err), (0, ""))
+        self.assertIn("2 open tasks", out)

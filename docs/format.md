@@ -17,6 +17,17 @@ The two tags can appear in either order as separate words. Use each at most once
 
 This is a line reader for checklists. It skips fenced blocks opened with at least three backticks or tildes and closed with the same character at least as many times. It reports unclosed fences. It does not interpret inline Markdown, HTML comments, task dependencies, or arbitrary Markdown extensions. Lines outside the supported checkbox syntax are ignored. A typo such as `@du(…)` is ordinary text. Review the undated section for mistakes.
 
+## Check for overlooked tasks
+
+Run `python3 -m me check examples/household --strict` with your notebook folder in place of `examples/household`. Strict mode reports the file, line and suggested correction for two common mistakes.
+
+| Input | Correction | Default review |
+| --- | --- | --- |
+| `- [ ]Call` | `- [ ] Call` | Skips the line |
+| `- [ ] Call @du(2030-05-03)` | `- [ ] Call @due(2030-05-03)` | Shows an undated task |
+
+The date check looks for a separate lowercase `@du(YYYY-MM-DD)` word on an open task. Both checks skip completed tasks and fenced examples. Strict mode exits with status 1 on a problem and leaves the files untouched. It does not catch every possible typo.
+
 ## Calendar
 
 The default window runs from the local date through six days later. Pass `--as-of YYYY-MM-DD` to choose the first day and `--days N` for a positive number of calendar days. A one-day window includes only that day and any earlier overdue work, plus the two undated groups.
