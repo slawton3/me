@@ -51,3 +51,25 @@ class MarkdownTests(unittest.TestCase):
                 self.assertEqual(tasks, [])
                 self.assertEqual(len(errors), 1)
                 self.assertNotIn("2028", errors[0].message)
+
+    def test_controls_cannot_hide_a_deadline_or_escape_validation(self) -> None:
+        for sep in ("\v", "\f", "\x1c", "\x1d", "\x1e", "\x85"):
+            for body in (f"Return book{sep}@due(2030-04-12)", f"{sep}Return book"):
+                with self.subTest(body=body):
+                    items, problems = parse(f"- [ ] {body}\n- [ ] Next", "a.md")
+                    self.assertEqual(items, [Item("Next", "a.md", 2)])
+                    self.assertEqual([p.line for p in problems], [1])
+                    self.assertIn("control character", problems[0].message)
+
+    def test_unicode_separators_do_not_create_tasks_or_drop_dates(self) -> None:
+        for sep in ("\u2028", "\u2029"):
+            with self.subTest(sep=sep):
+                text = f"Prose{sep}- [ ] phantom\n- [ ] Return book{sep}@due(2030-04-12)"
+                item = Item("Return book", "a.md", 2, date(2030, 4, 12))
+                self.assertEqual(parse(text, "a.md"), ([item], []))
+
+    def test_mixed_physical_line_endings_preserve_source_locations(self) -> None:
+        text = "Heading\r\n- [ ] First\r- [ ] Second\n- [ ] Third"
+        items, problems = parse(text, "a.md")
+        self.assertFalse(problems)
+        self.assertEqual([item.line for item in items], [2, 3, 4])

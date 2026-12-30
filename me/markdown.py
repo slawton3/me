@@ -6,6 +6,8 @@ from datetime import date
 
 from .model import Item
 
+# str.splitlines() also breaks on control characters and Unicode separators.
+_LINE_BREAK = re.compile(r"\r\n?|\n")
 _CHECKBOX = re.compile(r"^[ \t]*[-*+]\s+\[([ xX])\](?:\s+(.*))?$")
 _FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
@@ -29,8 +31,6 @@ def calendar_date(value: str) -> date:
 
 
 def _item(body: str, source: str, line: int) -> Item:
-    if _CONTROL.search(body):
-        raise ValueError("unexpected control character in task")
     due = None
     waiting = False
     words = []
@@ -57,7 +57,7 @@ def parse(text: str, source: str) -> tuple[list[Item], list[Problem]]:
     problems: list[Problem] = []
     fence = ""
     opening_line = 0
-    for number, line in enumerate(text.splitlines(), 1):
+    for number, line in enumerate(_LINE_BREAK.split(text), 1):
         if fence:
             marker = line.strip()
             if marker.startswith(fence) and not marker.strip(fence[0]):
@@ -69,6 +69,10 @@ def parse(text: str, source: str) -> tuple[list[Item], list[Problem]]:
             continue
         task = _CHECKBOX.match(line)
         if task and task[1] == " ":
+            # Check the whole line, including whitespace consumed by the checkbox pattern.
+            if _CONTROL.search(line):
+                problems.append(Problem(source, number, "unexpected control character in task"))
+                continue
             try:
                 items.append(_item(task[2] or "", source, number))
             except ValueError as exc:
