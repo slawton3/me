@@ -21,6 +21,9 @@ def _parser() -> argparse.ArgumentParser:
     init.add_argument("folder", type=Path)
     check = commands.add_parser("check", help="validate all open tasks")
     check.add_argument("folder", type=Path)
+    check.add_argument(
+        "--strict", action="store_true", help="flag missing spaces after [ ] and @du date typos"
+    )
     review = commands.add_parser("review", help="show overdue, upcoming and undated tasks")
     review.add_argument("folder", type=Path)
     review.add_argument("--as-of", metavar="YYYY-MM-DD", help="first day (default: local today)")
@@ -38,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
             initialize(args.folder)
             print("Created tasks.md. Keep your notebook outside the source repository.")
             return 0
-        notebook = load(args.folder)
+        notebook = load(args.folder, strict=args.command == "check" and args.strict)
         if notebook.problems:
             for problem in notebook.problems:
                 location = f"{problem.source}:{problem.line}" if problem.line else problem.source

@@ -7,6 +7,7 @@ from datetime import date
 from .model import Item
 
 _CHECKBOX = re.compile(r"^[ \t]*[-*+]\s+\[([ xX])\](?:\s+(.*))?$")
+_MISSING_SPACE = re.compile(r"^[ \t]*[-*+]\s+\[ \]\S")
 _FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
 _DUE = re.compile(r"@due\((.+)\)")
@@ -28,7 +29,7 @@ def calendar_date(value: str) -> date:
     raise ValueError("expected a valid date in YYYY-MM-DD form")
 
 
-def _item(body: str, source: str, line: int) -> Item:
+def _item(body: str, source: str, line: int, *, strict: bool) -> Item:
     if _CONTROL.search(body):
         raise ValueError("unexpected control character in task")
     due = None
@@ -39,6 +40,8 @@ def _item(body: str, source: str, line: int) -> Item:
             if due is not None:
                 raise ValueError("duplicate @due")
             due = calendar_date(match[1])
+        elif strict and re.fullmatch(r"@du\([0-9]{4}-[0-9]{2}-[0-9]{2}\)", word):
+            raise ValueError("use @due(YYYY-MM-DD) instead of @du(...)")
         elif word == "@waiting":
             if waiting:
                 raise ValueError("duplicate @waiting")
@@ -52,7 +55,7 @@ def _item(body: str, source: str, line: int) -> Item:
     return Item(" ".join(words), source, line, due, waiting)
 
 
-def parse(text: str, source: str) -> tuple[list[Item], list[Problem]]:
+def parse(text: str, source: str, *, strict: bool = False) -> tuple[list[Item], list[Problem]]:
     items: list[Item] = []
     problems: list[Problem] = []
     fence = ""
@@ -70,9 +73,11 @@ def parse(text: str, source: str) -> tuple[list[Item], list[Problem]]:
         task = _CHECKBOX.match(line)
         if task and task[1] == " ":
             try:
-                items.append(_item(task[2] or "", source, number))
+                items.append(_item(task[2] or "", source, number, strict=strict))
             except ValueError as exc:
                 problems.append(Problem(source, number, str(exc)))
+        elif strict and _MISSING_SPACE.match(line):
+            problems.append(Problem(source, number, "add a space after [ ]"))
     if fence:
         problems.append(Problem(source, opening_line, "unclosed code fence"))
     return items, problems
