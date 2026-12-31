@@ -51,6 +51,44 @@ The top-level object carries integer `version`, ISO date strings `as_of` and `th
 
 Ignore unknown keys. Reject unsupported versions. File and line locate a task in this snapshot and can change after an edit.
 
+### Count tasks in a review
+
+Save this Python example as `counts.py`. It counts the four groups in a snapshot, ignoring any additional fields. It checks the version and group arrays but leaves individual task fields unvalidated.
+
+```python
+import json
+import sys
+
+
+def group_counts(snapshot: str) -> dict[str, int]:
+    report = json.loads(snapshot)
+    version = report.get("version") if isinstance(report, dict) else None
+    if type(version) is not int or version != 1:
+        raise ValueError("Expected a version 1 review")
+    counts = {}
+    for group in ("overdue", "upcoming", "waiting", "undated"):
+        tasks = report.get(group)
+        if not isinstance(tasks, list):
+            raise ValueError(f"Expected an array for {group}")
+        counts[group] = len(tasks)
+    return counts
+
+
+print(group_counts(sys.stdin.read()))
+```
+
+From the repository root, try the fictional household notebook.
+
+```sh
+python3 -m me review examples/household --as-of 2030-04-15 --format json | python3 counts.py
+```
+
+```text
+{'overdue': 1, 'upcoming': 4, 'waiting': 1, 'undated': 1}
+```
+
+The pavilion follow-up has a deadline, so it counts under `upcoming` even though it carries the waiting flag. Tasks due after April 21 are outside this snapshot. The pipe carries the full review, including titles and paths.
+
 ## Exit status
 
 | Code | Meaning |
