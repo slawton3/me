@@ -36,6 +36,20 @@ class HtmlTests(unittest.TestCase):
         self.assertIn('<a href="#upcoming"><strong>2</strong>', html)
         self.assertIn("through <time>2030-03-05</time>", html)
 
+    def test_section_links_target_focusable_regions_named_by_visible_headings(self) -> None:
+        html = render_html(make_review([Item("Return book", "books.md", 1, TODAY)], TODAY, 7))
+
+        for title in ("Overdue", "Upcoming", "Waiting", "Undated"):
+            key = title.lower()
+            with self.subTest(section=key):
+                self.assertIn(f'href="#{key}"', html)
+                self.assertIn(
+                    f'<section id="{key}" tabindex="-1" aria-labelledby="{key}-heading">',
+                    html,
+                )
+                self.assertEqual(html.count(f'id="{key}-heading"'), 1)
+                self.assertIn(f'<h2 id="{key}-heading">{title}</h2>', html)
+
     def test_empty_review_has_working_local_links_and_no_blank_lists(self) -> None:
         html = render_html(make_review([], TODAY, 1))
 
