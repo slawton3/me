@@ -66,7 +66,10 @@ def _section(key: str, title: str, items: tuple[Item, ...], empty: str, today: d
         body = f'<ul role="list">{rows}</ul>'
     else:
         body = f"<p>{empty}</p>"
-    return f'<section id="{key}"><h2>{title}</h2>{body}</section>'
+    return (
+        f'<section id="{key}" tabindex="-1" aria-labelledby="{key}-heading">'
+        f'<h2 id="{key}-heading">{title}</h2>{body}</section>'
+    )
 
 
 def render_html(review: Review) -> str:
