@@ -25,4 +25,4 @@ The walker expects a trusted, stable local directory. It skips links it encounte
 
 Use a failing example at the lowest relevant boundary. Calendar changes belong in the model and need boundary tests. Changes to the dialect need parser examples and diagnostic tests. Preserve JSON v1 consumers when extending output. Breaking changes require a new version and a migration note.
 
-Before adding an index, measure full scans on a reproducible synthetic notebook. Before adding automatic writes, specify recovery after interruption and conflicting edits. Neither complexity is needed to review a small folder.
+Before adding an index, compare scan and rendering times with the [synthetic review benchmark](benchmark.md). Before adding automatic writes, specify recovery after interruption and conflicting edits. Neither complexity is needed to review a small folder.
